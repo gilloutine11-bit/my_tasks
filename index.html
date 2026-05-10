@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<!-- Web Version: Desktop-optimized layout -->
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Tasks</title>
+  <style>
+    /* ── CSS Variables ── */
+    :root {
+      --bg:          #f0f2f5;
+      --card:        #ffffff;
+      --text:        #1a1a2e;
+      --text-2:      #374151;
+      --text-3:      #6b7280;
+      --text-4:      #9ca3af;
+      --border:      #e5e7eb;
+      --border-2:    #f3f4f6;
+      --item-bg:     #f9fafb;
+      --item-hover:  #fafafe;
+      --done-bg:     #f3f4f6;
+      --track:       #e5e7eb;
+      --input-bg:    #ffffff;
+      --placeholder: #d1d5db;
+      --shadow:      rgba(0,0,0,0.07);
+      --form-shadow: rgba(0,0,0,0.08);
+      --tab-active:  #eef2ff;
+    }
+
+    body.dark {
+      --bg:          #1a1a1a;
+      --card:        #2d2d2d;
+      --text:        #e0e0e0;
+      --text-2:      #c0c0c0;
+      --text-3:      #9ca3af;
+      --text-4:      #6b7280;
+      --border:      #3d3d3d;
+      --border-2:    #3d3d3d;
+      --item-bg:     #383838;
+      --item-hover:  #424242;
+      --done-bg:     #2e2e2e;
+      --track:       #3d3d3d;
+      --input-bg:    #383838;
+      --placeholder: #5a5a5a;
+      --shadow:      rgba(0,0,0,0.3);
+      --form-shadow: rgba(0,0,0,0.5);
+      --tab-active:  rgba(99,102,241,0.15);
+    }
+
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    /* ── App Container ── */
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 40px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      transition: border-color 0.25s;
+    }
+
+    .header-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.5px; }
+
+    .remaining-badge {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+    }
+
+    .datetime-display {
+      flex: 1;
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--text-3);
+      padding: 0 24px;
+    }
+
+    /* ── Dark mode toggle ── */
+    .theme-toggle {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .theme-toggle input { display: none; }
+    .toggle-track {
+      width: 48px; height: 26px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      position: relative;
+      transition: background 0.25s;
+    }
+    .theme-toggle input:checked + .toggle-track { background: #6366f1; }
+    .toggle-thumb {
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 20px; height: 20px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .toggle-thumb::before { content: '☀️'; }
+    .theme-toggle input:checked + .toggle-track .toggle-thumb { transform: translateX(22px); }
+    .theme-toggle input:checked + .toggle-track .toggle-thumb::before { content: '🌙'; }
+
+    /* ── Two-column Layout ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 32px;
+    }
+
+    .main-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 12px var(--shadow);
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+
+    /* ── Dashboard ── */
+    .dash-overall-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .dash-overall-label span:first-child { font-size: 0.85rem; color: var(--text-3); }
+    .dash-overall-label span:last-child  { font-size: 0.9rem; font-weight: 600; color: #4f46e5; }
+
+    .progress-track { height: 10px; background: var(--track); border-radius: 999px; overflow: hidden; }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #6366f1, #8b5cf6);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .dash-divider { height: 1px; background: var(--border-2); margin: 16px 0; }
+    .dash-categories { display: flex; flex-direction: column; gap: 10px; }
+
+    .cat-row-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;
+    }
+    .cat-label { font-size: 0.82rem; font-weight: 500; color: var(--text-2); }
+    .cat-stat  { font-size: 0.78rem; color: var(--text-3); }
+    .cat-track { height: 6px; background: var(--track); border-radius: 999px; overflow: hidden; }
+    .cat-fill  { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+    .cat-fill.work     { background: #60a5fa; }
+    .cat-fill.personal { background: #4ade80; }
+    .cat-fill.study    { background: #a78bfa; }
+
+    .dash-today { display: flex; justify-content: space-between; align-items: center; }
+    .dash-today-label { font-size: 0.85rem; color: var(--text-3); }
+    .dash-today-count { font-size: 1.05rem; font-weight: 700; color: #6366f1; }
+
+    /* ── Search ── */
+    .search-wrap { margin-bottom: 12px; }
+    .search-input {
+      width: 100%;
+      padding: 9px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: var(--input-bg);
+      outline: none;
+      transition: border-color 0.15s, background 0.25s, color 0.25s;
+    }
+    .search-input:focus { border-color: #6366f1; }
+    .search-input::placeholder { color: var(--placeholder); }
+
+    /* ── Filter + Toolbar ── */
+    .filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      flex: 1; min-width: 72px;
+      padding: 9px 12px;
+      border: 2px solid var(--border); border-radius: 10px;
+      background: transparent;
+      font-size: 0.85rem; font-weight: 500; color: var(--text-3);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+      white-space: nowrap; text-align: center;
+    }
+    .tab-btn:hover  { border-color: #a5b4fc; color: #4f46e5; }
+    .tab-btn.active { border-color: #6366f1; background: var(--tab-active); color: #4f46e5; }
+
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px;
+      margin-top: 12px; padding-top: 12px;
+      border-top: 1px solid var(--border-2);
+    }
+    .sort-select {
+      flex: 1; min-width: 130px;
+      padding: 7px 10px;
+      border: 2px solid var(--border); border-radius: 8px;
+      font-size: 0.83rem; color: var(--text-2);
+      background: var(--input-bg); outline: none; cursor: pointer;
+      transition: border-color 0.15s, background 0.25s, color 0.25s;
+    }
+    .sort-select:focus { border-color: #6366f1; }
+    .toolbar-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tool-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 7px 12px;
+      border: 2px solid var(--border); border-radius: 8px;
+      font-size: 0.83rem; font-weight: 500; color: var(--text-3);
+      background: var(--card); cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.25s;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .tool-btn:hover        { border-color: #6366f1; color: #4f46e5; }
+    .tool-btn.danger:hover { border-color: #ef4444; color: #ef4444; }
+
+    /* ── Input Form (desktop: inline card) ── */
+    .input-form {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 12px var(--shadow);
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+    .input-row { display: flex; gap: 8px; }
+    .input-text {
+      flex: 1; min-width: 0;
+      padding: 11px 14px;
+      border: 2px solid var(--border); border-radius: 10px;
+      font-size: 0.9rem; color: var(--text); outline: none;
+      background: var(--input-bg);
+      transition: border-color 0.15s, background 0.25s, color 0.25s;
+    }
+    .input-text:focus        { border-color: #6366f1; }
+    .input-text::placeholder { color: var(--placeholder); }
+    .input-category {
+      padding: 11px 8px; flex-shrink: 0;
+      border: 2px solid var(--border); border-radius: 10px;
+      font-size: 0.85rem; color: var(--text-2); background: var(--input-bg);
+      outline: none; cursor: pointer;
+      transition: border-color 0.15s, background 0.25s, color 0.25s;
+    }
+    .input-category:focus { border-color: #6366f1; }
+    .add-btn {
+      flex-shrink: 0; padding: 11px 18px;
+      background: #6366f1; color: #fff;
+      border: none; border-radius: 10px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .add-btn:hover    { background: #4f46e5; }
+    .add-btn:active   { transform: scale(0.97); }
+    .add-btn:disabled { background: #c7d2fe; cursor: not-allowed; transform: none; }
+
+    /* ── Todo List ── */
+    .todo-list { display: flex; flex-direction: column; gap: 10px; min-height: 200px; }
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 8px; padding: 48px 0; color: var(--text-4);
+    }
+    .empty-state .empty-icon { font-size: 2.4rem; }
+    .empty-state p { font-size: 0.9rem; }
+
+    /* ── Todo Item ── */
+    .todo-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px;
+      background: var(--item-bg); border: 1px solid var(--border); border-radius: 12px;
+      transition: border-color 0.15s, background 0.15s, opacity 0.2s, transform 0.15s;
+    }
+    .todo-item:hover { border-color: #c7d2fe; background: var(--item-hover); }
+    .todo-item.completed { opacity: 0.55; background: var(--done-bg); }
+    .todo-item.completed .todo-title { text-decoration: line-through; color: var(--text-4); }
+    .todo-item[draggable="true"] { cursor: grab; }
+    .todo-item[draggable="true"]:active { cursor: grabbing; }
+    .todo-item.dragging { opacity: 0.35; border-style: dashed; }
+    .todo-item.drag-over { border-color: #6366f1; background: var(--tab-active); transform: scale(1.01); }
+
+    .todo-check {
+      appearance: none; -webkit-appearance: none;
+      width: 22px; height: 22px;
+      border: 2px solid var(--border); border-radius: 6px;
+      cursor: pointer; flex-shrink: 0; position: relative;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .todo-check:hover   { border-color: #6366f1; transform: scale(1.1); }
+    .todo-check:checked { background: #6366f1; border-color: #6366f1; }
+    .todo-check:checked::after {
+      content: '✓';
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      color: white; font-size: 13px; font-weight: 700;
+    }
+
+    .todo-body { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .todo-title {
+      font-size: 0.95rem; font-weight: 500; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .todo-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .category-badge { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+    .category-badge.work     { background: #dbeafe; color: #1d4ed8; }
+    .category-badge.personal { background: #dcfce7; color: #15803d; }
+    .category-badge.study    { background: #ede9fe; color: #7c3aed; }
+    .todo-date { font-size: 0.72rem; color: var(--text-4); }
+
+    .todo-actions { display: flex; gap: 2px; flex-shrink: 0; }
+    .todo-edit, .todo-delete {
+      background: none; border: none;
+      font-size: 1rem; cursor: pointer;
+      padding: 5px 6px; line-height: 1; border-radius: 6px;
+      transition: background 0.15s, transform 0.15s;
+      opacity: 0.45;
+    }
+    .todo-item:hover .todo-edit,
+    .todo-item:hover .todo-delete { opacity: 1; }
+    .todo-edit:hover   { background: #eff6ff; transform: scale(1.15); }
+    .todo-delete:hover { background: #fee2e2; transform: scale(1.15); }
+
+    /* ── Inline edit ── */
+    .todo-title-input {
+      font-size: 0.95rem; font-weight: 500; color: var(--text);
+      border: none; border-bottom: 2px solid #6366f1;
+      outline: none; background: transparent;
+      padding: 0 0 2px; width: 100%; min-width: 0;
+    }
+    .cat-edit-select {
+      font-size: 0.72rem; font-weight: 600;
+      padding: 2px 6px; border-radius: 999px;
+      border: 1.5px solid #6366f1; background: var(--tab-active); color: #4f46e5;
+      outline: none; cursor: pointer;
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: #1f2937;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, transform 0.3s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Auto-classify hint ── */
+    .auto-hint {
+      font-size: 0.75rem;
+      color: #6366f1;
+      margin-top: 6px;
+      min-height: 18px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .auto-hint.visible { opacity: 1; }
+    .auto-hint-cancel {
+      background: none; border: none; cursor: pointer;
+      font-size: 0.72rem; color: var(--text-3);
+      padding: 1px 6px; border-radius: 4px;
+      border: 1px solid var(--border);
+      line-height: 1.5;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .auto-hint-cancel:hover { color: #ef4444; border-color: #ef4444; }
+
+    /* ── Mobile ── */
+    @media (max-width: 768px) {
+      .app {
+        padding: 16px 12px 120px;
+        gap: 16px;
+      }
+
+      .header {
+        flex-wrap: wrap;
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+
+      .header-title-row { flex: 1; }
+
+      .theme-toggle { order: 2; }
+
+      .datetime-display {
+        order: 3;
+        flex: none;
+        width: 100%;
+        text-align: center;
+        font-size: 0.85rem;
+        padding: 6px 0 0;
+      }
+
+      .header h1 { font-size: 1.6rem; }
+
+      .layout { grid-template-columns: 1fr; }
+
+      .sidebar { position: static; }
+
+      .input-form {
+        position: fixed;
+        bottom: 0; left: 0; right: 0;
+        width: 100%;
+        border-radius: 0;
+        border-top: 1px solid var(--border);
+        box-shadow: 0 -4px 20px var(--form-shadow);
+        padding: 12px 16px 20px;
+        z-index: 100;
+      }
+
+      .toast { bottom: 88px; }
+
+      .tab-btn        { font-size: 0.78rem; padding: 8px 6px; min-width: 60px; }
+      .tool-btn       { font-size: 0.78rem; padding: 6px 10px; }
+      .sort-select    { font-size: 0.78rem; }
+      .input-text     { font-size: 0.85rem; padding: 10px 10px; }
+      .input-category { font-size: 0.78rem; padding: 10px 6px; }
+      .add-btn        { padding: 10px 12px; font-size: 0.85rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+
+    <header class="header">
+      <div class="header-title-row">
+        <h1>📝 My Tasks</h1>
+        <span class="remaining-badge" id="remaining-badge">0</span>
+      </div>
+      <div class="datetime-display" id="datetime-display"></div>
+      <label class="theme-toggle" title="다크/라이트 모드 전환" aria-label="테마 전환">
+        <input type="checkbox" id="theme-toggle-input" />
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      </label>
+    </header>
+
+    <div class="layout">
+
+      <!-- Sidebar: Dashboard -->
+      <aside class="sidebar">
+        <section class="card">
+          <div class="dash-overall-label">
+            <span>전체 진행률</span>
+            <span id="progress-text">0 / 0 완료 (0%)</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="dash-divider"></div>
+          <div class="dash-categories" id="dash-categories"></div>
+          <div class="dash-divider"></div>
+          <div class="dash-today">
+            <span class="dash-today-label">오늘 추가된 할 일</span>
+            <span class="dash-today-count" id="today-count">0개</span>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Main Panel -->
+      <main class="main-panel">
+
+        <!-- Filter Tabs + Toolbar -->
+        <section class="card">
+          <div class="search-wrap">
+            <input class="search-input" id="search-input" type="text"
+              placeholder="🔍  할 일 검색..." autocomplete="off" />
+          </div>
+          <div class="filter-tabs" id="filter-tabs">
+            <button class="tab-btn active" data-filter="all">전체</button>
+            <button class="tab-btn" data-filter="work">업무 🏢</button>
+            <button class="tab-btn" data-filter="personal">개인 🏠</button>
+            <button class="tab-btn" data-filter="study">공부 📚</button>
+          </div>
+          <div class="toolbar">
+            <select class="sort-select" id="sort-select">
+              <option value="createdAt">📅 생성일순</option>
+              <option value="category">📂 카테고리순</option>
+              <option value="completed">✅ 완료 상태순</option>
+              <option value="manual">✋ 수동 정렬</option>
+            </select>
+            <div class="toolbar-btns">
+              <button class="tool-btn" id="export-btn">📤 내보내기</button>
+              <label  class="tool-btn" for="import-file">📥 가져오기</label>
+              <input type="file" id="import-file" accept=".json" hidden />
+              <button class="tool-btn danger" id="clear-completed-btn">🗑️ 완료삭제</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Input Form (inline on desktop / fixed on mobile) -->
+        <form class="input-form" id="input-form" onsubmit="return false;">
+          <div class="input-row">
+            <input class="input-text" id="input-text" type="text"
+              placeholder="할 일을 입력하세요..." maxlength="100" autocomplete="off" />
+            <select class="input-category" id="input-category">
+              <option value="work">업무 🏢</option>
+              <option value="personal">개인 🏠</option>
+              <option value="study">공부 📚</option>
+            </select>
+            <button class="add-btn" id="add-btn" type="submit" disabled>추가</button>
+          </div>
+          <div class="auto-hint" id="auto-hint">
+            <span id="auto-hint-text"></span>
+            <button type="button" class="auto-hint-cancel" id="auto-hint-cancel">직접 선택</button>
+          </div>
+        </form>
+
+        <!-- Todo List -->
+        <section class="card">
+          <div class="todo-list" id="todo-list">
+            <div class="empty-state" id="empty-state">
+              <span class="empty-icon">🗒️</span>
+              <p>할 일이 없습니다 🎉</p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ── State ──────────────────────────────────────────────
+    let todos         = [];
+    let currentFilter = 'all';
+    let currentSort   = 'createdAt';
+    let currentSearch = '';
+    let dragSrcId          = null;
+    let lastDateStr        = new Date().toDateString();
+    let autoClassifyLocked = false;
+
+    const CATEGORY_LABEL = { work: '업무', personal: '개인', study: '공부' };
+    const CATEGORY_META  = [
+      { key: 'work',     label: '업무 🏢' },
+      { key: 'personal', label: '개인 🏠' },
+      { key: 'study',    label: '공부 📚' },
+    ];
+    const SORT_ORDER = { work: 0, personal: 1, study: 2 };
+
+    // ── Auto-category keywords ─────────────────────────────
+    const AUTO_CATEGORY_RULES = {
+      work: [
+        '회의', '미팅', '보고서', '업무', '발표', '프레젠테이션', '고객', '계약', '견적',
+        '출장', '메일', '이메일', '기획', '전략', '마감', '프로젝트', '면접', '채용',
+        '세금', '경비', '출근', '야근', '결재', '제안서', '납품', '거래처', '협력사',
+        '영업', '매출', '예산', '회사', '사무실', 'ppt', '엑셀', '스프레드시트'
+      ],
+      personal: [
+        '운동', '헬스', '조깅', '등산', '산책', '쇼핑', '마트', '청소', '빨래',
+        '요리', '식사', '밥', '점심', '저녁', '아침', '병원', '약속', '친구',
+        '가족', '부모님', '엄마', '아빠', '여행', '휴가', '영화', '드라마', '게임',
+        '취미', '미용실', '이발', '치과', '건강', '다이어트', '약', '집안일'
+      ],
+      study: [
+        '공부', '학습', '책', '강의', '수업', '시험', '과제', '레포트', '논문',
+        '자격증', '영어', '일본어', '중국어', '수학', '코딩', '프로그래밍', '개발',
+        '독학', '인강', '복습', '예습', '노트', '필기', '암기', '문제', '단어',
+        '문법', '연습', '퀴즈', '숙제', '학원', '강좌', '튜토리얼', '독서'
+      ]
+    };
+
+    function detectCategory(text) {
+      const scores = { work: 0, personal: 0, study: 0 };
+      const lower  = text.toLowerCase();
+      for (const [cat, keywords] of Object.entries(AUTO_CATEGORY_RULES)) {
+        for (const kw of keywords) {
+          if (lower.includes(kw)) scores[cat]++;
+        }
+      }
+      const [best, score] = Object.entries(scores).sort((a, b) => b[1] - a[1])[0];
+      return score > 0 ? best : null;
+    }
+
+    // ── Storage ────────────────────────────────────────────
+    function loadTodos()      { try { return JSON.parse(localStorage.getItem('todos')) || []; } catch { return []; } }
+    function saveTodos(list)  { localStorage.setItem('todos', JSON.stringify(list)); }
+    function loadSort()       { return localStorage.getItem('sort_order') || 'createdAt'; }
+    function saveSort(sort)   { localStorage.setItem('sort_order', sort); }
+    function loadTheme()      { return localStorage.getItem('theme') || 'light'; }
+    function saveTheme(t)     { localStorage.setItem('theme', t); }
+
+    // ── Theme ──────────────────────────────────────────────
+    function applyTheme(theme) {
+      document.body.classList.toggle('dark', theme === 'dark');
+      document.getElementById('theme-toggle-input').checked = (theme === 'dark');
+    }
+
+    function toggleTheme() {
+      const next = document.body.classList.contains('dark') ? 'light' : 'dark';
+      saveTheme(next);
+      applyTheme(next);
+    }
+
+    // ── ID ─────────────────────────────────────────────────
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    // ── Data mutations ─────────────────────────────────────
+    function addTodo(title, category) {
+      if (!title.trim()) return;
+      todos.unshift({ id: generateId(), title: title.trim(), category, completed: false, createdAt: Date.now() });
+      saveTodos(todos);
+      renderAll();
+    }
+
+    function updateTodo(id, changes) {
+      todos = todos.map(t => t.id === id ? { ...t, ...changes } : t);
+      saveTodos(todos);
+      renderAll();
+    }
+
+    function deleteTodo(id) {
+      todos = todos.filter(t => t.id !== id);
+      saveTodos(todos);
+      renderAll();
+    }
+
+    function toggleTodo(id) {
+      const todo = todos.find(t => t.id === id);
+      if (todo) updateTodo(id, { completed: !todo.completed });
+    }
+
+    function clearCompleted() {
+      const count = todos.filter(t => t.completed).length;
+      if (count === 0) { showToast('완료된 항목이 없습니다.'); return; }
+      if (!confirm(`완료된 항목 ${count}개를 모두 삭제할까요?`)) return;
+      todos = todos.filter(t => !t.completed);
+      saveTodos(todos);
+      renderAll();
+      showToast(`${count}개의 완료 항목을 삭제했습니다.`);
+    }
+
+    // ── Sort ───────────────────────────────────────────────
+    function getSortedTodos(list) {
+      if (currentSort === 'manual') return list;
+      const copy = [...list];
+      if (currentSort === 'createdAt') return copy.sort((a, b) => b.createdAt - a.createdAt);
+      if (currentSort === 'category')  return copy.sort((a, b) => SORT_ORDER[a.category] - SORT_ORDER[b.category]);
+      if (currentSort === 'completed') return copy.sort((a, b) => Number(a.completed) - Number(b.completed));
+      return copy;
+    }
+
+    // ── Export / Import ────────────────────────────────────
+    function exportTodos() {
+      const blob = new Blob([JSON.stringify(todos, null, 2)], { type: 'application/json' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url; a.download = `todos_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadBackup() {
+      const blob = new Blob([JSON.stringify(todos, null, 2)], { type: 'application/json' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url; a.download = `todos_backup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importTodos(file) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported)) { alert('올바른 JSON 형식이 아닙니다.'); return; }
+          if (todos.length > 0) {
+            const ok = confirm(
+              `현재 데이터 ${todos.length}개를 백업 후 가져올까요?\n[확인] 백업 저장 → 가져오기\n[취소] 취소`
+            );
+            if (!ok) return;
+            downloadBackup();
+          }
+          todos = imported;
+          saveTodos(todos);
+          renderAll();
+          alert(`${imported.length}개의 할 일을 가져왔습니다.`);
+        } catch { alert('파일을 읽는 중 오류가 발생했습니다.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    // ── Toast ──────────────────────────────────────────────
+    function showToast(msg, duration = 3000) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), duration);
+    }
+
+    // ── Clock & Midnight cleanup ───────────────────────────
+    function updateDatetime() {
+      const now  = new Date();
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      document.getElementById('datetime-display').textContent =
+        `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]}) ` +
+        `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function checkMidnightCleanup() {
+      const now      = new Date();
+      const todayStr = now.toDateString();
+      if (todayStr === lastDateStr) return;
+
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const oldCount   = todos.filter(t => t.createdAt < todayStart).length;
+      if (oldCount > 0) {
+        todos = todos.filter(t => t.createdAt >= todayStart);
+        saveTodos(todos);
+        renderAll();
+        showToast(`자정이 지나 전날 할 일 ${oldCount}개를 자동 삭제했습니다.`, 5000);
+      }
+      lastDateStr = todayStr;
+    }
+
+    function tick() {
+      updateDatetime();
+      checkMidnightCleanup();
+    }
+
+    // ── Render ─────────────────────────────────────────────
+    function renderAll() {
+      renderProgress(todos);
+      renderCategories(todos);
+      renderTodayCount(todos);
+      renderRemainingBadge(todos);
+      renderTodos(todos);
+    }
+
+    function renderProgress(list) {
+      const total     = list.length;
+      const completed = list.filter(t => t.completed).length;
+      const pct       = total === 0 ? 0 : Math.round((completed / total) * 100);
+      document.getElementById('progress-text').textContent = `${completed} / ${total} 완료 (${pct}%)`;
+      document.getElementById('progress-fill').style.width = pct + '%';
+    }
+
+    function renderCategories(list) {
+      document.getElementById('dash-categories').innerHTML = CATEGORY_META.map(({ key, label }) => {
+        const all   = list.filter(t => t.category === key);
+        const done  = all.filter(t => t.completed).length;
+        const total = all.length;
+        const pct   = total === 0 ? 0 : Math.round((done / total) * 100);
+        return `<div class="cat-row">
+          <div class="cat-row-header">
+            <span class="cat-label">${label}</span>
+            <span class="cat-stat">${done} / ${total}</span>
+          </div>
+          <div class="cat-track"><div class="cat-fill ${key}" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderTodayCount(list) {
+      const today = new Date();
+      const count = list.filter(t => {
+        const d = new Date(t.createdAt);
+        return d.getFullYear() === today.getFullYear()
+            && d.getMonth()    === today.getMonth()
+            && d.getDate()     === today.getDate();
+      }).length;
+      document.getElementById('today-count').textContent = `${count}개`;
+    }
+
+    function renderRemainingBadge(list) {
+      const count = list.filter(t => !t.completed).length;
+      const badge = document.getElementById('remaining-badge');
+      badge.textContent    = count;
+      badge.style.display  = count > 0 ? 'inline-flex' : 'none';
+    }
+
+    function renderTodos(list) {
+      const container  = document.getElementById('todo-list');
+      const emptyState = document.getElementById('empty-state');
+
+      let filtered = currentFilter === 'all' ? list : list.filter(t => t.category === currentFilter);
+      if (currentSearch) {
+        const q = currentSearch.toLowerCase();
+        filtered = filtered.filter(t => t.title.toLowerCase().includes(q));
+      }
+      const display = getSortedTodos(filtered);
+
+      container.querySelectorAll('.todo-item').forEach(el => el.remove());
+
+      if (display.length === 0) {
+        emptyState.style.display = 'flex';
+        if (list.length === 0) setTimeout(() => document.getElementById('input-text').focus(), 50);
+      } else {
+        emptyState.style.display = 'none';
+        const frag = document.createDocumentFragment();
+        display.forEach(todo => frag.appendChild(createTodoItem(todo)));
+        container.appendChild(frag);
+      }
+    }
+
+    function createTodoItem(todo) {
+      const item = document.createElement('div');
+      item.className = 'todo-item' + (todo.completed ? ' completed' : '');
+      item.dataset.id = todo.id;
+
+      const d = new Date(todo.createdAt);
+      const dateStr = `${d.getMonth() + 1}/${d.getDate()} `
+        + `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+      item.innerHTML = `
+        <input type="checkbox" class="todo-check" ${todo.completed ? 'checked' : ''} aria-label="완료 토글" />
+        <div class="todo-body">
+          <span class="todo-title" title="더블클릭하여 수정">${escapeHtml(todo.title)}</span>
+          <div class="todo-meta">
+            <span class="category-badge ${todo.category}">${CATEGORY_LABEL[todo.category]}</span>
+            <span class="todo-date">${dateStr}</span>
+          </div>
+        </div>
+        <div class="todo-actions">
+          <button class="todo-edit"   aria-label="수정">✏️</button>
+          <button class="todo-delete" aria-label="삭제">🗑️</button>
+        </div>`;
+
+      const titleSpan     = item.querySelector('.todo-title');
+      const categoryBadge = item.querySelector('.category-badge');
+
+      function activateEdit() {
+        if (item.querySelector('.todo-title-input')) return;
+
+        const titleInput    = document.createElement('input');
+        titleInput.type      = 'text';
+        titleInput.className = 'todo-title-input';
+        titleInput.value     = todo.title;
+        titleSpan.replaceWith(titleInput);
+
+        const catSelect = document.createElement('select');
+        catSelect.className = 'cat-edit-select';
+        CATEGORY_META.forEach(({ key, label }) => {
+          const opt = document.createElement('option');
+          opt.value = key; opt.textContent = label; opt.selected = (key === todo.category);
+          catSelect.appendChild(opt);
+        });
+        categoryBadge.replaceWith(catSelect);
+
+        titleInput.focus();
+        titleInput.select();
+
+        let committed = false;
+
+        function restore() { catSelect.replaceWith(categoryBadge); titleInput.replaceWith(titleSpan); }
+
+        function commit() {
+          if (committed) return;
+          committed = true;
+          const newTitle    = titleInput.value.trim();
+          const newCategory = catSelect.value;
+          if (!newTitle) { restore(); return; }
+          if (newTitle !== todo.title || newCategory !== todo.category) {
+            updateTodo(todo.id, { title: newTitle, category: newCategory });
+          } else { restore(); }
+        }
+
+        function cancel() { committed = true; restore(); }
+
+        titleInput.addEventListener('keydown', e => {
+          if (e.key === 'Enter')  { e.preventDefault(); commit(); }
+          if (e.key === 'Escape') { cancel(); }
+        });
+        titleInput.addEventListener('blur', e => { if (e.relatedTarget === catSelect) return; commit(); });
+        catSelect.addEventListener('blur',  e => { if (e.relatedTarget === titleInput) return; commit(); });
+        catSelect.addEventListener('keydown', e => { if (e.key === 'Escape') cancel(); });
+      }
+
+      titleSpan.addEventListener('dblclick', activateEdit);
+      item.querySelector('.todo-check').addEventListener('change', () => toggleTodo(todo.id));
+      item.querySelector('.todo-edit').addEventListener('click', activateEdit);
+      item.querySelector('.todo-delete').addEventListener('click', () => {
+        if (confirm('정말 삭제할까요?')) deleteTodo(todo.id);
+      });
+
+      if (currentSort === 'manual') {
+        item.draggable = true;
+
+        item.addEventListener('dragstart', e => {
+          dragSrcId = todo.id;
+          item.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+
+        item.addEventListener('dragend', () => {
+          dragSrcId = null;
+          item.classList.remove('dragging');
+          document.querySelectorAll('.todo-item.drag-over').forEach(el => el.classList.remove('drag-over'));
+        });
+
+        item.addEventListener('dragover', e => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          if (dragSrcId !== todo.id) item.classList.add('drag-over');
+        });
+
+        item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
+
+        item.addEventListener('drop', e => {
+          e.preventDefault();
+          item.classList.remove('drag-over');
+          if (!dragSrcId || dragSrcId === todo.id) return;
+          const srcIdx  = todos.findIndex(t => t.id === dragSrcId);
+          const destIdx = todos.findIndex(t => t.id === todo.id);
+          if (srcIdx === -1 || destIdx === -1) return;
+          const [moved] = todos.splice(srcIdx, 1);
+          todos.splice(destIdx, 0, moved);
+          saveTodos(todos);
+          renderAll();
+        });
+      }
+
+      return item;
+    }
+
+    // ── Filter ─────────────────────────────────────────────
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === filter);
+      });
+      renderAll();
+    }
+
+    // ── Utilities ──────────────────────────────────────────
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ── Events ─────────────────────────────────────────────
+    function initEvents() {
+      const inputText = document.getElementById('input-text');
+      const addBtn    = document.getElementById('add-btn');
+
+      const catSelect  = document.getElementById('input-category');
+      const autoHint   = document.getElementById('auto-hint');
+      const autoHintTx = document.getElementById('auto-hint-text');
+
+      function hideAutoHint() {
+        autoHint.classList.remove('visible');
+        autoHintTx.textContent = '';
+      }
+
+      function showAutoHint(cat) {
+        autoHintTx.textContent = `🤖 "${CATEGORY_LABEL[cat]}" 카테고리로 자동 분류됨`;
+        autoHint.classList.add('visible');
+      }
+
+      inputText.addEventListener('input', () => {
+        addBtn.disabled = !inputText.value.trim();
+        if (!inputText.value.trim()) {
+          autoClassifyLocked = false;
+          hideAutoHint();
+          return;
+        }
+        if (autoClassifyLocked) return;
+        const cat = detectCategory(inputText.value);
+        if (cat) { catSelect.value = cat; showAutoHint(cat); }
+        else      { hideAutoHint(); }
+      });
+
+      document.getElementById('auto-hint-cancel').addEventListener('click', () => {
+        autoClassifyLocked = true;
+        hideAutoHint();
+        catSelect.focus();
+      });
+
+      catSelect.addEventListener('change', () => {
+        autoClassifyLocked = true;
+        hideAutoHint();
+      });
+
+      document.getElementById('input-form').addEventListener('submit', () => {
+        if (!inputText.value.trim()) { inputText.focus(); return; }
+        addTodo(inputText.value, catSelect.value);
+        inputText.value    = '';
+        addBtn.disabled    = true;
+        autoClassifyLocked = false;
+        hideAutoHint();
+        inputText.focus();
+      });
+
+      document.getElementById('filter-tabs').addEventListener('click', e => {
+        const btn = e.target.closest('.tab-btn');
+        if (btn) setFilter(btn.dataset.filter);
+      });
+
+      document.getElementById('sort-select').addEventListener('change', e => {
+        currentSort = e.target.value;
+        saveSort(currentSort);
+        renderAll();
+      });
+
+      document.getElementById('export-btn').addEventListener('click', exportTodos);
+
+      document.getElementById('import-file').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (file) { importTodos(file); e.target.value = ''; }
+      });
+
+      document.getElementById('clear-completed-btn').addEventListener('click', clearCompleted);
+
+      document.getElementById('theme-toggle-input').addEventListener('change', toggleTheme);
+
+      document.getElementById('search-input').addEventListener('input', e => {
+        currentSearch = e.target.value.trim();
+        renderTodos(todos);
+      });
+    }
+
+    // ── Init ───────────────────────────────────────────────
+    todos       = loadTodos();
+    currentSort = loadSort();
+    document.getElementById('sort-select').value = currentSort;
+    applyTheme(loadTheme());
+    initEvents();
+    tick();
+    setInterval(tick, 60000);
+    renderAll();
+  </script>
+
+</body>
+</html>
